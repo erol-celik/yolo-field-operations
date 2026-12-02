@@ -1,3 +1,4 @@
-# YOLOv8 and image processing runtime
+# YOLOv8, image processing, and web demo runtime
 ultralytics>=8.3,<9
 opencv-python>=4.10,<5
+Flask>=3.1,<4
