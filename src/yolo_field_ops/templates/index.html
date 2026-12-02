@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="status-banner status-{{ model_status }}" aria-live="polite">
+    <div class="status-banner-header">
+        <span class="status-dot" aria-hidden="true"></span>
+        <strong>
+            {% if model_status == "configured" %}
+                {{ t.model_configured_badge }}
+            {% elif model_status == "missing_file" %}
+                {{ t.model_missing_badge }}
+            {% else %}
+                {{ t.model_not_configured_badge }}
+            {% endif %}
+        </strong>
+    </div>
+    <p class="status-banner-text">
+        {% if model_status == "configured" %}
+            {{ t.model_configured_hint }} <code>{{ model_label }}</code>
+        {% elif model_status == "missing_file" %}
+            {{ t.model_missing_hint }}
+        {% else %}
+            {{ t.model_not_configured_hint }}
+        {% endif %}
+    </p>
+</section>
+
+<div class="grid-two">
+    <section class="card">
+        <h2>{{ t.upload_heading }}</h2>
+        <form
+            id="upload-form"
+            action="{{ url_for('analyze_upload') }}"
+            method="post"
+            enctype="multipart/form-data"
+            data-max-image-bytes="{{ cfg.max_image_bytes }}"
+            data-max-video-bytes="{{ cfg.max_video_bytes }}"
+            data-running-label="{{ t.running_btn }}"
+            data-err-image-size="{{ t.err_image_too_large.format(**fmt) }}"
+            data-err-video-size="{{ t.err_video_too_large.format(**fmt) }}"
+            data-err-unsupported="{{ t.err_unsupported_media_type }}"
+        >
+            <input type="hidden" name="lang" value="{{ lang }}">
+
+            <label id="drop-zone" class="drop-zone" for="media-input">
+                <input
+                    id="media-input"
+                    name="media"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4"
+                    required
+                >
+                <span class="drop-title">{{ t.upload_drop_title }}</span>
+                <span class="drop-hint">{{ t.upload_drop_hint.format(**fmt) }}</span>
+                <span class="btn btn-secondary btn-inline">{{ t.choose_file_btn }}</span>
+            </label>
+
+            <p id="client-warning" class="inline-alert" role="alert" hidden></p>
+
+            <div class="threshold-grid">
+                <div class="field">
+                    <label for="conf-input">
+                        {{ t.conf_label }}: <strong id="conf-value">{{ "%.2f"|format(cfg.confidence_threshold) }}</strong>
+                    </label>
+                    <input
+                        id="conf-input"
+                        name="conf"
+                        type="range"
+                        min="0.05"
+                        max="0.95"
+                        step="0.05"
+                        value="{{ "%.2f"|format(cfg.confidence_threshold) }}"
+                    >
+                </div>
+                <div class="field">
+                    <label for="iou-input">
+                        {{ t.iou_label }}: <strong id="iou-value">{{ "%.2f"|format(cfg.iou_threshold) }}</strong>
+                    </label>
+                    <input
+                        id="iou-input"
+                        name="iou"
+                        type="range"
+                        min="0.10"
+                        max="0.95"
+                        step="0.05"
+                        value="{{ "%.2f"|format(cfg.iou_threshold) }}"
+                    >
+                </div>
+            </div>
+
+            <button id="submit-btn" class="btn btn-primary" type="submit">
+                {{ t.run_analysis_btn }}
+            </button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>{{ t.preview_heading }}</h2>
+        <div id="preview-container" class="preview-box">
+            <p id="preview-empty" class="muted">{{ t.preview_empty }}</p>
+            <img id="preview-image" alt="{{ t.preview_heading }}" hidden>
+            <video id="preview-video" controls muted playsinline hidden></video>
+            <p id="preview-meta" class="preview-meta" hidden></p>
+        </div>
+
+        <div class="limits-box">
+            <h3>{{ t.limits_heading }}</h3>
+            <ul>
+                <li>{{ t.limit_image.format(**fmt) }}</li>
+                <li>{{ t.limit_video.format(**fmt) }}</li>
+                <li>{{ t.limit_resolution.format(**fmt) }}</li>
+                <li>{{ t.limit_frames.format(**fmt) }}</li>
+            </ul>
+        </div>
+    </section>
+</div>
+
+<section class="card gallery-section">
+    <h2>{{ t.gallery_heading }}</h2>
+    {% if samples %}
+        <div class="gallery-grid">
+            {% for sample in samples %}
+                <article class="sample-card">
+                    <div class="sample-card-header">
+                        <h3>{{ sample.title_for(lang) }}</h3>
+                        <span class="pill">{{ sample.media_type|upper }}</span>
+                    </div>
+                    <dl class="meta-list">
+                        <div>
+                            <dt>{{ t.gallery_source }}</dt>
+                            <dd>{{ sample.source }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t.gallery_license }}</dt>
+                            <dd>{{ sample.license }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ t.gallery_eval_status }}</dt>
+                            <dd><code>{{ sample.evaluation_status }}</code></dd>
+                        </div>
+                        <div>
+                            <dt>{{ t.gallery_group }}</dt>
+                            <dd><code>{{ sample.group_id }}</code></dd>
+                        </div>
+                    </dl>
+                    <form action="{{ url_for('analyze_gallery_sample', sample_id=sample.id, lang=lang) }}" method="post">
+                        <input type="hidden" name="lang" value="{{ lang }}">
+                        <button class="btn btn-secondary" type="submit">{{ t.gallery_run_btn }}</button>
+                    </form>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="muted">{{ t.gallery_empty }}</p>
+    {% endif %}
+</section>
+{% endblock %}

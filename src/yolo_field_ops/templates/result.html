@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="result-top-bar">
+    <h1>{{ t.result_heading }}</h1>
+    <a class="btn btn-secondary" href="{{ url_for('index', lang=lang) }}">{{ t.back_to_upload }}</a>
+</div>
+
+<section class="status-banner result-state-{{ result_status }}" aria-live="polite">
+    <div class="status-banner-header">
+        <span class="status-dot" aria-hidden="true"></span>
+        <strong>
+            {% if result_status == "detections_found" %}
+                {{ t.status_detections_found }} ({{ total_detections }})
+            {% elif result_status == "no_detections" %}
+                {{ t.status_no_detections }}
+            {% elif result_status == "model_unavailable" %}
+                {{ t.status_model_unavailable }}
+            {% else %}
+                {{ t.status_validation_error }}
+            {% endif %}
+        </strong>
+    </div>
+    <p class="status-banner-text">
+        {% if result_status == "no_detections" %}
+            {{ t.no_detections_detail }}
+        {% elif result_status == "model_unavailable" %}
+            {{ t.model_unavailable_detail }}
+            {% if model_status == "missing_file" %}
+                {{ t.model_missing_hint }}
+            {% else %}
+                {{ t.model_not_configured_hint }}
+            {% endif %}
+        {% elif result_status == "validation_error" %}
+            {{ error_message }}
+        {% endif %}
+    </p>
+</section>
+
+{% if filename or media_kind %}
+<section class="card meta-card">
+    <dl class="meta-strip">
+        {% if filename %}
+        <div>
+            <dt>{{ t.meta_file }}</dt>
+            <dd><code>{{ filename }}</code></dd>
+        </div>
+        {% endif %}
+        <div>
+            <dt>{{ t.meta_model }}</dt>
+            <dd>
+                {% if model_status == "configured" and model_label %}
+                    <code>{{ model_label }}</code>
+                {% elif model_status == "missing_file" %}
+                    {{ t.model_missing_badge }}
+                {% else %}
+                    {{ t.model_not_configured_badge }}
+                {% endif %}
+            </dd>
+        </div>
+        {% if conf is defined and iou is defined %}
+        <div>
+            <dt>{{ t.meta_thresholds }}</dt>
+            <dd>conf={{ "%.2f"|format(conf) }}, iou={{ "%.2f"|format(iou) }}</dd>
+        </div>
+        {% endif %}
+        {% if processed_resolution is defined %}
+        <div>
+            <dt>{{ t.meta_resolution }}</dt>
+            <dd>
+                {{ processed_resolution }}
+                {% if was_resized %}
+                    <span class="pill">{{ t.meta_resized }} ({{ original_resolution }})</span>
+                {% endif %}
+            </dd>
+        </div>
+        {% endif %}
+        {% if video_result is defined %}
+        <div>
+            <dt>{{ t.meta_duration }}</dt>
+            <dd>{{ "%.2f"|format(video_result.duration_seconds) }}s ({{ video_result.fps }} FPS)</dd>
+        </div>
+        <div>
+            <dt>{{ t.meta_sampled_frames }}</dt>
+            <dd>{{ video_result.sampled_frames|length }} / {{ cfg.max_sampled_frames }}</dd>
+        </div>
+        {% endif %}
+        {% if total_detections is defined %}
+        <div>
+            <dt>{{ t.meta_total_detections }}</dt>
+            <dd><strong>{{ total_detections }}</strong></dd>
+        </div>
+        {% endif %}
+    </dl>
+</section>
+{% endif %}
+
+{% if class_counts %}
+<section class="card">
+    <h2>{{ t.class_summary_heading }}</h2>
+    <div class="pill-row">
+        {% for cls_name, count in class_counts.items() %}
+            <span class="pill pill-accent">{{ cls_name }}: <strong>{{ count }}</strong></span>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if media_kind == "image" and original_uri is defined %}
+<section class="grid-two">
+    <figure class="card media-figure">
+        <figcaption>{{ t.original_preview }}</figcaption>
+        <img src="{{ original_uri }}" alt="{{ t.original_preview }}">
+    </figure>
+    <figure class="card media-figure">
+        <figcaption>{{ t.annotated_preview }}</figcaption>
+        <img src="{{ annotated_uri }}" alt="{{ t.annotated_preview }}">
+    </figure>
+</section>
+
+{% if detections %}
+<section class="card">
+    <h2>{{ t.detections_table_heading }}</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>{{ t.col_class }}</th>
+                    <th>{{ t.col_confidence }}</th>
+                    <th>{{ t.col_bbox }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for det in detections %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ det.class_name }}</strong> <span class="muted">(#{{ det.class_id }})</span></td>
+                    <td>{{ "%.1f"|format(det.confidence_pct) }}%</td>
+                    <td><code>{{ det.x1 }}, {{ det.y1 }}, {{ det.x2 }}, {{ det.y2 }}</code></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if media_kind == "video" and video_result is defined %}
+{% if video_result.representative_frames %}
+<section class="card">
+    <h2>{{ t.representative_frames }}</h2>
+    <div class="frame-grid">
+        {% for frame in video_result.representative_frames %}
+            <figure class="frame-card">
+                <img src="{{ frame.annotated_data_uri }}" alt="{{ t.col_frame }} {{ frame.frame_index }}">
+                <figcaption>
+                    <strong>{{ "%.2f"|format(frame.timestamp_seconds) }}s</strong>
+                    <span class="muted">({{ t.col_frame }} #{{ frame.frame_index }})</span>
+                    — {{ frame.detections|length }} {{ t.col_count|lower }}
+                </figcaption>
+            </figure>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="card">
+    <h2>{{ t.timeline_heading }}</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>{{ t.col_frame }}</th>
+                    <th>{{ t.col_timestamp }}</th>
+                    <th>{{ t.col_count }}</th>
+                    <th>{{ t.col_class }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for frame in video_result.sampled_frames %}
+                <tr>
+                    <td>#{{ frame.frame_index }}</td>
+                    <td><code>{{ "%.2f"|format(frame.timestamp_seconds) }}s</code> <span class="muted">({{ frame.timestamp_ms }} ms)</span></td>
+                    <td>{{ frame.detections|length }}</td>
+                    <td>
+                        {% if frame.detections %}
+                            {% for det in frame.detections %}
+                                <span class="pill">{{ det.class_name }} {{ "%.1f"|format(det.confidence * 100) }}%</span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

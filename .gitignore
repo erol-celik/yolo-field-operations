@@ -20,10 +20,13 @@ htmlcov/
 .env.*
 !.env.example
 
-# Datasets, model weights, and generated inference output
+# Datasets, model weights, uploads, and generated inference output
 /data/raw/
 /data/processed/
+/data/samples/
 /datasets/
+/uploads/
+/tmp_uploads/
 /weights/
 /runs/
 *.pt
