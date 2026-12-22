@@ -31,7 +31,11 @@ def decode_image_bytes(data: bytes) -> np.ndarray:
     if not data:
         raise ImageDecodeError("Image payload is empty.")
     buffer = np.frombuffer(data, dtype=np.uint8)
-    image = cv2.imdecode(buffer, cv2.IMREAD_COLOR)
+    try:
+        image = cv2.imdecode(buffer, cv2.IMREAD_COLOR)
+    except cv2.error as exc:
+        # OpenCV raises instead of returning None, e.g. when the header declares too many pixels.
+        raise ImageDecodeError("Unable to decode uploaded image bytes.") from exc
     if image is None or image.size == 0 or image.ndim != 3:
         raise ImageDecodeError("Unable to decode uploaded image bytes.")
     return image

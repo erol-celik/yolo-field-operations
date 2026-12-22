@@ -38,11 +38,11 @@ from yolo_field_ops.video import VideoProcessingError, analyze_video
 _LANG_COOKIE = "yolo_field_lang"
 
 
-def _resolve_language() -> tuple[Language, bool]:
+def _resolve_language(*, read_form: bool = True) -> tuple[Language, bool]:
     query_lang = request.args.get("lang")
     if query_lang:
         return normalize_language(query_lang), True
-    form_lang = request.form.get("lang")
+    form_lang = request.form.get("lang") if read_form else None
     if form_lang:
         return normalize_language(form_lang), False
     cookie_lang = request.cookies.get(_LANG_COOKIE)
@@ -324,7 +324,8 @@ def create_app(
 
     @app.errorhandler(RequestEntityTooLarge)
     def handle_too_large(_err: RequestEntityTooLarge) -> Response:
-        lang, set_cookie = _resolve_language()
+        # Parsing the rejected form again would raise the same error and turn it into a 500.
+        lang, set_cookie = _resolve_language(read_form=False)
         t = get_translations(lang)
         return _render_result(
             lang=lang,

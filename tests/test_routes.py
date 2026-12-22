@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import io
+import struct
+import zlib
 from pathlib import Path
 
 import cv2
@@ -271,3 +273,42 @@ def test_gallery_sample_route_runs_approved_sample_and_handles_missing(tmp_path:
     missing_res = client.post("/gallery/nonexistent/analyze?lang=en")
     assert missing_res.status_code == 404
 
+
+
+def test_request_over_total_limit_shows_error_page_without_lang_in_url() -> None:
+    # The error handler must not parse the rejected form again (that raised a second 413 -> 500).
+    cfg = AppConfig(max_image_bytes=256, max_video_bytes=256)
+    client = create_app(cfg, predictor=_StubPredictor()).test_client()
+    client.set_cookie("yolo_field_lang", "en")
+    oversized = b"\xff\xd8\xff\xe0" + b"\x00" * cfg.max_request_bytes
+
+    res = client.post(
+        "/analyze",
+        data={"lang": "en", "media": (io.BytesIO(oversized), "huge.jpg", "image/jpeg")},
+        content_type="multipart/form-data",
+    )
+
+    assert res.status_code == 413
+    assert TRANSLATIONS["en"]["err_request_too_large"].split("{")[0] in res.get_data(as_text=True)
+
+
+def test_image_declaring_huge_dimensions_is_rejected_cleanly() -> None:
+    def chunk(tag: bytes, body: bytes) -> bytes:
+        crc = struct.pack(">I", zlib.crc32(tag + body))
+        return struct.pack(">I", len(body)) + tag + body + crc
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 40000, 40000, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"\x00" * 100))
+        + chunk(b"IEND", b"")
+    )
+    client = create_app(AppConfig(), predictor=_StubPredictor()).test_client()
+
+    res = client.post(
+        "/analyze?lang=en",
+        data={"media": (io.BytesIO(png), "bomb.png", "image/png")},
+        content_type="multipart/form-data",
+    )
+
+    assert res.status_code == 400
