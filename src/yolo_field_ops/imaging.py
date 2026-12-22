@@ -8,7 +8,11 @@ from collections.abc import Sequence
 import cv2
 import numpy as np
 
-from yolo_field_ops.config import DEFAULT_MAX_PROCESSING_HEIGHT, DEFAULT_MAX_PROCESSING_WIDTH
+from yolo_field_ops.config import (
+    DEFAULT_MAX_PROCESSING_HEIGHT,
+    DEFAULT_MAX_PROCESSING_WIDTH,
+    is_png_signature,
+)
 from yolo_field_ops.predictor import Detection
 
 # High-contrast BGR palette for bounding boxes
@@ -22,14 +26,27 @@ _BOX_PALETTE: tuple[tuple[int, int, int], ...] = (
 )
 
 
+_MAX_IMAGE_PIXELS = 50_000_000
+
+
 class ImageDecodeError(ValueError):
     """Raised when uploaded bytes cannot be decoded into a valid image."""
+
+
+def _png_pixel_count(data: bytes) -> int:
+    """Read width * height from a PNG header; 0 for other formats."""
+    if not is_png_signature(data) or len(data) < 24:
+        return 0
+    return int.from_bytes(data[16:20], "big") * int.from_bytes(data[20:24], "big")
 
 
 def decode_image_bytes(data: bytes) -> np.ndarray:
     """Decode JPEG or PNG bytes into a 3-channel BGR OpenCV array."""
     if not data:
         raise ImageDecodeError("Image payload is empty.")
+    # A small PNG can unpack to gigabytes, so its size is checked before decoding.
+    if _png_pixel_count(data) > _MAX_IMAGE_PIXELS:
+        raise ImageDecodeError("Image dimensions are too large.")
     buffer = np.frombuffer(data, dtype=np.uint8)
     try:
         image = cv2.imdecode(buffer, cv2.IMREAD_COLOR)

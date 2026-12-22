@@ -20,12 +20,14 @@ def test_concurrent_requests_do_not_share_the_model(tmp_path: Path) -> None:
     # Ultralytics models keep per-call state; Flask serves requests in several threads.
     active = 0
     overlaps = 0
+    calls = 0
     guard = threading.Lock()
 
     class _Model:
         def predict(self, **_kwargs: object) -> list[object]:
-            nonlocal active, overlaps
+            nonlocal active, overlaps, calls
             with guard:
+                calls += 1
                 active += 1
                 overlaps += active > 1
             time.sleep(0.05)
@@ -43,6 +45,7 @@ def test_concurrent_requests_do_not_share_the_model(tmp_path: Path) -> None:
     for thread in threads:
         thread.join()
 
+    assert calls == 4
     assert overlaps == 0
 
 
@@ -53,6 +56,16 @@ def test_timestamps_follow_the_video_when_the_header_fps_is_wrong() -> None:
         last = _compute_timestamp_ms(index, 30.0, index * 100.0, last)
 
     assert last == 44_900
+
+
+def test_long_pause_does_not_freeze_the_timestamps() -> None:
+    # A 2.1 s pause after frame 10 of a 10 FPS recording.
+    last = -1
+    for index in range(450):
+        position = index * 100.0 + (2000.0 if index > 10 else 0.0)
+        last = _compute_timestamp_ms(index, 30.0, position, last)
+
+    assert last == 46_900
 
 
 def test_single_absurd_position_is_ignored() -> None:

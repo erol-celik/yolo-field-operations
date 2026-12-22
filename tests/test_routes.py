@@ -9,6 +9,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import pytest
 
 from yolo_field_ops.app import create_app
 from yolo_field_ops.config import AppConfig
@@ -292,18 +293,22 @@ def test_request_over_total_limit_shows_error_page_without_lang_in_url() -> None
     assert TRANSLATIONS["en"]["err_request_too_large"].split("{")[0] in res.get_data(as_text=True)
 
 
-def test_image_declaring_huge_dimensions_is_rejected_cleanly() -> None:
+@pytest.mark.parametrize("side", [40000, 32000])  # above and below OpenCV's own limit
+def test_image_declaring_huge_dimensions_is_rejected_cleanly(
+    monkeypatch: pytest.MonkeyPatch, side: int
+) -> None:
     def chunk(tag: bytes, body: bytes) -> bytes:
         crc = struct.pack(">I", zlib.crc32(tag + body))
         return struct.pack(">I", len(body)) + tag + body + crc
 
     png = (
         b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", 40000, 40000, 8, 2, 0, 0, 0))
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0))
         + chunk(b"IDAT", zlib.compress(b"\x00" * 100))
         + chunk(b"IEND", b"")
     )
     client = create_app(AppConfig(), predictor=_StubPredictor()).test_client()
+    monkeypatch.setattr(cv2, "imdecode", lambda *_args: pytest.fail("image was decoded"))
 
     res = client.post(
         "/analyze?lang=en",
