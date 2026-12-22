@@ -25,7 +25,7 @@ You need Python 3.12.
 ```powershell
 git clone https://github.com/erol-celik/yolo-field-operations.git
 cd yolo-field-operations
-py -3.12 -m venv .venv
+py -3.12 -m venv .venv                # Linux/macOS: python3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt
 pip install -e . --no-build-isolation --no-deps
@@ -35,7 +35,7 @@ pip install -e . --no-build-isolation --no-deps
 
 ```powershell
 python -m yolo_field_ops                                    # without a model: interface and upload checks only
-python -m yolo_field_ops --model weights\your_model.pt      # with your own weights
+python -m yolo_field_ops --model weights/your_model.pt      # with your own weights
 ```
 
 Open `http://127.0.0.1:5000`. The model path can also come from `YOLO_FIELD_MODEL`; the other settings are listed in `.env.example`.
@@ -85,7 +85,7 @@ Python 3.12 gerekir.
 ```powershell
 git clone https://github.com/erol-celik/yolo-field-operations.git
 cd yolo-field-operations
-py -3.12 -m venv .venv
+py -3.12 -m venv .venv                # Linux/macOS: python3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt
 pip install -e . --no-build-isolation --no-deps
@@ -95,7 +95,7 @@ pip install -e . --no-build-isolation --no-deps
 
 ```powershell
 python -m yolo_field_ops                                    # modelsiz: yalnız arayüz ve yükleme denetimleri
-python -m yolo_field_ops --model weights\your_model.pt      # kendi ağırlığınla
+python -m yolo_field_ops --model weights/your_model.pt      # kendi ağırlığınla
 ```
 
 `http://127.0.0.1:5000` adresini aç. Model yolu `YOLO_FIELD_MODEL` değişkeninden de okunur; öteki ayarlar `.env.example` içinde.
