@@ -12,7 +12,7 @@ A local Flask web app that runs YOLOv8 on field photos and short videos to look 
 
 ### What it does
 
-- **Images:** checks JPEG/PNG uploads, scales them down to `1920×1080` if needed, and shows the original and the marked copy with a table of classes, confidence and boxes. Uploads are not saved to disk.
+- **Images:** checks JPEG/PNG uploads, scales them down to `1920×1080` if needed, and shows the original and the marked copy with a table of classes, confidence and boxes. Uploads are not kept: images stay in memory, and a video is written to a temporary file that is deleted after processing.
 - **Short videos:** samples up to `90` frames from an MP4 of at most `30` seconds and shows a timestamped summary with sample frames.
 - **Clear model status:** says so when no model is set or the `.pt` file is missing. It never shows a missing model as "no detections" and never downloads weights by itself.
 - **Sample gallery:** lists the entries of `data/manifest.json` after checking their source, license and evaluation status. It is empty for now.
@@ -72,7 +72,7 @@ Saha fotoğraflarında ve kısa videolarda çatlak, pas ve eksik parça aramak i
 
 ### Ne yapıyor
 
-- **Görseller:** yüklenen JPEG/PNG dosyasını denetler, gerekirse `1920×1080` boyutuna küçültür; özgün ve işaretli kopyayı sınıf, güven ve kutu tablosuyla gösterir. Yüklenenler diske kaydedilmez.
+- **Görseller:** yüklenen JPEG/PNG dosyasını denetler, gerekirse `1920×1080` boyutuna küçültür; özgün ve işaretli kopyayı sınıf, güven ve kutu tablosuyla gösterir. Yüklenenler saklanmaz: görseller bellekte işlenir, video geçici bir dosyaya yazılır ve iş bitince silinir.
 - **Kısa videolar:** en fazla `30` saniyelik MP4'ten en çok `90` kare örnekler, zaman damgalı özet ve örnek kareler gösterir.
 - **Açık model durumu:** model ayarlı değilse ya da `.pt` dosyası yoksa bunu söyler. Eksik modeli "tespit yok" gibi göstermez, kendiliğinden ağırlık indirmez.
 - **Örnek galerisi:** `data/manifest.json` kayıtlarını kaynak, lisans ve değerlendirme durumunu denetleyerek listeler. Şu an boş.
