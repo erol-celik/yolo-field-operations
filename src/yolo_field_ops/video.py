@@ -19,6 +19,7 @@ _DURATION_TOLERANCE_SECONDS = 0.25
 _MAX_FALLBACK_FPS = 240.0
 _DEFAULT_FALLBACK_FPS = 30.0
 _HARD_FRAME_READ_CEILING = 7500
+_MAX_TIMESTAMP_JUMP_MS = 2000.0
 
 
 class VideoProcessingError(RuntimeError):
@@ -92,7 +93,8 @@ def _compute_timestamp_ms(
         frame_index > 0
         and math.isfinite(raw_pos_ms)
         and raw_pos_ms > 0.0
-        and raw_pos_ms <= (frame_index / fps + 2.0) * 1000.0
+        # Compared with the previous frame, not the header FPS, which can be wrong.
+        and raw_pos_ms <= max(last_ts_ms, 0) + _MAX_TIMESTAMP_JUMP_MS
     ):
         candidate = int(round(raw_pos_ms))
     else:

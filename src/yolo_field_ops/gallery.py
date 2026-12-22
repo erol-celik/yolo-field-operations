@@ -127,7 +127,9 @@ def validate_sample_entry(entry: dict[str, Any], base_dir: Path) -> SampleRecord
         )
 
     group_id = _require_non_empty_str(entry, "group_id")
-    approved = bool(entry.get("approved", False))
+    approved = entry.get("approved", False)
+    if not isinstance(approved, bool):
+        raise GalleryValidationError("Gallery sample field 'approved' must be true or false.")
     acquisition_date = str(entry.get("acquisition_date", "") or "").strip()
     capture_conditions = str(entry.get("capture_conditions", "") or "").strip()
 
@@ -160,7 +162,7 @@ def load_gallery(
 
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise GalleryValidationError(f"Failed to read gallery manifest {path}: {exc}") from exc
 
     if not isinstance(raw, dict) or not isinstance(raw.get("samples"), list):

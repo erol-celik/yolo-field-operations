@@ -162,6 +162,8 @@ class YoloPredictor:
         self._model_loader = model_loader or _default_ultralytics_loader
         self._model: Any | None = None
         self._lock = threading.Lock()
+        # Ultralytics models keep per-call state, so inference runs one request at a time.
+        self._inference_lock = threading.Lock()
 
     @property
     def model_path(self) -> str | None:
@@ -229,12 +231,13 @@ class YoloPredictor:
         eff_iou = self._iou_threshold if iou is None else float(iou)
 
         try:
-            results = model.predict(
-                source=image,
-                conf=eff_conf,
-                iou=eff_iou,
-                verbose=False,
-            )
+            with self._inference_lock:
+                results = model.predict(
+                    source=image,
+                    conf=eff_conf,
+                    iou=eff_iou,
+                    verbose=False,
+                )
         except PredictorUnavailable:
             raise
         except Exception as exc:

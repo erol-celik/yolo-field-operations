@@ -100,7 +100,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Parse arguments, construct the Flask app, and start the local server."""
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
-    host, port, cfg = resolve_runtime_options(args)
+    try:
+        host, port, cfg = resolve_runtime_options(args)
+    except (argparse.ArgumentTypeError, ValueError) as exc:
+        parser.error(str(exc))
     app = create_app(cfg)
     app.run(host=host, port=port, debug=bool(args.debug))
     return 0
